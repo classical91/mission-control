@@ -36,6 +36,9 @@ import { SecurityAuditPanel } from '@/components/panels/security-audit-panel'
 import { NodesPanel } from '@/components/panels/nodes-panel'
 import { ExecApprovalPanel } from '@/components/panels/exec-approval-panel'
 import { SystemMonitorPanel } from '@/components/panels/system-monitor-panel'
+import { DocumentsPanel } from '@/components/panels/documents-panel'
+import { MissionHubPanel } from '@/components/panels/mission-hub-panel'
+import { TeamPanel } from '@/components/panels/team-panel'
 import { ChatPagePanel } from '@/components/panels/chat-page-panel'
 import { ChatPanel } from '@/components/chat/chat-panel'
 import { getPluginPanel } from '@/lib/plugins'
@@ -89,6 +92,7 @@ export default function Home() {
   const tp = useTranslations('page')
   const tc = useTranslations('common')
   const { activeTab, setActiveTab, setCurrentUser, setDashboardMode, setGatewayAvailable, setLocalSessionsAvailable, setCapabilitiesChecked, setSubscription, setDefaultOrgName, setUpdateAvailable, setOpenclawUpdate, showOnboarding, setShowOnboarding, liveFeedOpen, toggleLiveFeed, showProjectManagerModal, setShowProjectManagerModal, fetchProjects, setChatPanelOpen, bootComplete, setBootComplete, setAgents, setSessions, setProjects, setInterfaceMode, setMemoryGraphAgents, setSkillsData } = useMissionControl()
+  const allowLiveFeedLayout = !IMMERSIVE_PANELS.has(activeTab)
 
   // Sync URL → Zustand activeTab
   const pathname = usePathname()
@@ -373,7 +377,7 @@ export default function Home() {
   }
 
   return (
-    <div className="flex h-screen bg-background overflow-hidden">
+    <div className="flex h-[100dvh] min-h-[100dvh] bg-background overflow-hidden">
       <a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-2 focus:left-2 focus:px-4 focus:py-2 focus:bg-primary focus:text-primary-foreground focus:rounded-md focus:text-sm focus:font-medium">
         {tc('skipToMainContent')}
       </a>
@@ -382,7 +386,7 @@ export default function Home() {
       {!showOnboarding && <NavRail />}
 
       {/* Center: Header + Content */}
-      <div className="flex-1 flex flex-col min-w-0">
+      <div className="flex-1 flex min-h-0 flex-col min-w-0">
         {!showOnboarding && (
           <>
             <HeaderBar />
@@ -394,11 +398,11 @@ export default function Home() {
         )}
         <main
           id="main-content"
-          className={`flex-1 overflow-auto pb-16 md:pb-0 ${showOnboarding ? 'pointer-events-none select-none blur-[2px] opacity-30' : ''}`}
+          className={`flex-1 min-h-0 overflow-auto pb-16 md:pb-0 ${showOnboarding ? 'pointer-events-none select-none blur-[2px] opacity-30' : ''}`}
           role="main"
           aria-hidden={showOnboarding}
         >
-          <div aria-live="polite" className="flex flex-col min-h-full">
+          <div aria-live="polite" className="flex min-h-full min-w-0 flex-col">
             <ErrorBoundary key={activeTab}>
               <ContentRouter tab={activeTab} />
             </ErrorBoundary>
@@ -412,14 +416,14 @@ export default function Home() {
       </div>
 
       {/* Right: Live feed (hidden on mobile) */}
-      {!showOnboarding && liveFeedOpen && (
+      {!showOnboarding && allowLiveFeedLayout && liveFeedOpen && (
         <div className="hidden lg:flex h-full">
           <LiveFeed />
         </div>
       )}
 
       {/* Floating button to reopen LiveFeed when closed */}
-      {!showOnboarding && !liveFeedOpen && (
+      {!showOnboarding && allowLiveFeedLayout && !liveFeedOpen && (
         <button
           onClick={toggleLiveFeed}
           className="hidden lg:flex fixed right-0 top-1/2 -translate-y-1/2 z-30 w-6 h-12 items-center justify-center bg-card border border-r-0 border-border rounded-l-md text-muted-foreground hover:text-foreground hover:bg-secondary transition-all duration-200"
@@ -452,6 +456,17 @@ export default function Home() {
 
 const ESSENTIAL_PANELS = new Set([
   'overview', 'agents', 'tasks', 'chat', 'activity', 'logs', 'settings',
+  'content', 'approvals', 'council', 'calendar', 'projects', 'memory', 'docs', 'people', 'office', 'team',
+])
+
+const IMMERSIVE_PANELS = new Set([
+  'overview',
+  'team',
+  'content',
+  'council',
+  'calendar',
+  'projects',
+  'people',
 ])
 
 function ContentRouter({ tab }: { tab: string }) {
@@ -505,6 +520,17 @@ function ContentRouter({ tab }: { tab: string }) {
       )
     case 'tasks':
       return <TaskBoardPanel />
+    case 'content':
+      return <MissionHubPanel view="content" />
+    case 'approvals':
+      if (isLocal) return <LocalModeUnavailable panel={tab} />
+      return <ExecApprovalPanel />
+    case 'council':
+      return <MissionHubPanel view="council" />
+    case 'calendar':
+      return <MissionHubPanel view="calendar" />
+    case 'projects':
+      return <MissionHubPanel view="projects" />
     case 'agents':
       return (
         <>
@@ -525,6 +551,10 @@ function ContentRouter({ tab }: { tab: string }) {
       return <CronManagementPanel />
     case 'memory':
       return <MemoryBrowserPanel />
+    case 'docs':
+      return <DocumentsPanel />
+    case 'people':
+      return <MissionHubPanel view="people" />
     case 'cost-tracker':
     case 'tokens':
     case 'agent-costs':
@@ -556,6 +586,8 @@ function ContentRouter({ tab }: { tab: string }) {
       return <GitHubSyncPanel />
     case 'office':
       return <OfficePanel />
+    case 'team':
+      return <TeamPanel />
     case 'monitor':
       return <SystemMonitorPanel />
     case 'skills':

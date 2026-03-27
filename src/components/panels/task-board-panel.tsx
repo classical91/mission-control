@@ -415,6 +415,7 @@ export function TaskBoardPanel() {
   const isLocal = dashboardMode === 'local'
   const dragCounter = useRef(0)
   const selectedTaskIdFromUrl = Number.parseInt(searchParams.get('taskId') || '', 10)
+  const createTaskRequestedFromUrl = searchParams.get('create') === '1'
 
   const updateTaskUrl = useCallback((taskId: number | null, mode: 'push' | 'replace' = 'push') => {
     const params = new URLSearchParams(searchParams.toString())
@@ -430,6 +431,14 @@ export function TaskBoardPanel() {
       return
     }
     router.push(href)
+  }, [pathname, router, searchParams])
+
+  const clearCreateTaskUrl = useCallback(() => {
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete('create')
+    const query = params.toString()
+    const href = query ? `${pathname}?${query}` : pathname
+    router.replace(href)
   }, [pathname, router, searchParams])
 
   // Augment store tasks with aegisApproved flag (computed, not stored)
@@ -546,6 +555,12 @@ export function TaskBoardPanel() {
       setSelectedTask(null)
     }
   }, [loading, selectedTask, selectedTaskIdFromUrl, setSelectedTask, tasks])
+
+  useEffect(() => {
+    if (createTaskRequestedFromUrl) {
+      setShowCreateModal(true)
+    }
+  }, [createTaskRequestedFromUrl])
 
   // Poll as SSE fallback — pauses when SSE is delivering events
   useSmartPoll(fetchData, 30000, { pauseWhenSseConnected: true })
@@ -1155,7 +1170,12 @@ export function TaskBoardPanel() {
         <CreateTaskModal
           agents={agents}
           projects={projects}
-          onClose={() => setShowCreateModal(false)}
+          onClose={() => {
+            setShowCreateModal(false)
+            if (createTaskRequestedFromUrl) {
+              clearCreateTaskUrl()
+            }
+          }}
           onCreated={fetchData}
         />
       )}

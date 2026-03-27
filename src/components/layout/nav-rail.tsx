@@ -26,15 +26,29 @@ interface NavGroup {
 
 const navGroups: NavGroup[] = [
   {
+    id: 'workspace',
+    items: [
+      { id: 'tasks', label: 'Tasks', icon: <TasksIcon />, priority: true, essential: true },
+      { id: 'content', label: 'Content', icon: <ContentIcon />, priority: false, essential: true },
+      { id: 'approvals', label: 'Approvals', icon: <ApprovalsIcon />, priority: false, essential: true },
+      { id: 'council', label: 'Council', icon: <CouncilIcon />, priority: false, essential: true },
+      { id: 'calendar', label: 'Calendar', icon: <CalendarIcon />, priority: false, essential: true },
+      { id: 'projects', label: 'Projects', icon: <ProjectsIcon />, priority: false, essential: true },
+      { id: 'memory', label: 'Memory', icon: <MemoryIcon />, priority: false, essential: true },
+      { id: 'docs', label: 'Docs', icon: <DocsIcon />, priority: false, essential: true },
+      { id: 'people', label: 'People', icon: <PeopleIcon />, priority: false, essential: true },
+      { id: 'office', label: 'Office', icon: <OfficeIcon />, priority: false, essential: true },
+      { id: 'team', label: 'Team', icon: <TeamIcon />, priority: false, essential: true },
+    ],
+  },
+  {
     id: 'core',
     items: [
       { id: 'overview', label: 'Overview', icon: <OverviewIcon />, priority: true, essential: true },
       { id: 'agents', label: 'Agents', icon: <AgentsIcon />, priority: true, essential: true },
-      { id: 'tasks', label: 'Tasks', icon: <TasksIcon />, priority: true, essential: true },
       { id: 'chat', label: 'Chat', icon: <ChatIcon />, priority: false, essential: true },
       { id: 'channels', label: 'Channels', icon: <ChannelsIcon />, priority: false },
       { id: 'skills', label: 'Skills', icon: <SkillsIcon />, priority: false },
-      { id: 'memory', label: 'Memory', icon: <MemoryIcon />, priority: false },
     ],
   },
   {
@@ -45,8 +59,6 @@ const navGroups: NavGroup[] = [
       { id: 'logs', label: 'Logs', icon: <LogsIcon />, priority: false, essential: true },
       { id: 'cost-tracker', label: 'Cost Tracker', icon: <TokensIcon />, priority: false },
       { id: 'nodes', label: 'Nodes', icon: <NodesIcon />, priority: false },
-      { id: 'exec-approvals', label: 'Approvals', icon: <ApprovalsIcon />, priority: false },
-      { id: 'office', label: 'Office', icon: <OfficeIcon />, priority: false },
       { id: 'monitor', label: 'Monitor', icon: <MonitorIcon />, priority: false },
     ],
   },
@@ -86,6 +98,7 @@ const navItemTranslationKeys: Record<string, string> = {
   overview: 'overview',
   agents: 'agents',
   tasks: 'tasks',
+  approvals: 'approvals',
   chat: 'chat',
   channels: 'channels',
   skills: 'skills',
@@ -119,7 +132,7 @@ const groupTranslationKeys: Record<string, string> = {
 }
 
 const gatewayOnlyPanels = new Set([
-  'gateways', 'gateway-config', 'channels', 'nodes', 'exec-approvals',
+  'gateways', 'gateway-config', 'channels', 'nodes', 'exec-approvals', 'approvals',
   ...getPluginNavItems().filter(pi => pi.gatewayOnly).map(pi => pi.id),
 ])
 const adminOnlyPanels = new Set<string>([])
@@ -1231,6 +1244,74 @@ function TasksIcon() {
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
       <rect x="2" y="1" width="12" height="14" rx="1.5" />
       <path d="M5 5h6M5 8h6M5 11h3" />
+    </svg>
+  )
+}
+
+function ContentIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2" y="2" width="12" height="12" rx="1.5" />
+      <path d="M5 5h6M5 8h6M5 11h4" />
+      <path d="M11.5 4.5l1 1" />
+    </svg>
+  )
+}
+
+function CouncilIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 6.5L8 2l5 4.5" />
+      <path d="M4 6.5V13h8V6.5" />
+      <path d="M6 9h4M6 11h4" />
+    </svg>
+  )
+}
+
+function CalendarIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="2" y="3" width="12" height="11" rx="1.5" />
+      <path d="M5 1v4M11 1v4M2 6h12" />
+    </svg>
+  )
+}
+
+function ProjectsIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 5h5l1.5 2H14v6H2z" />
+      <path d="M2 5V3.5A1.5 1.5 0 0 1 3.5 2H7l1.5 2" />
+    </svg>
+  )
+}
+
+function DocsIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 2h6l2 2v10H4z" />
+      <path d="M10 2v2h2M6 7h4M6 10h4" />
+    </svg>
+  )
+}
+
+function PeopleIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="5.5" cy="5" r="2.5" />
+      <circle cx="11.5" cy="6" r="2" />
+      <path d="M1.5 14c0-2.5 2-4.5 4.5-4.5S10.5 11.5 10.5 14" />
+      <path d="M10.5 13.5c0-1.9 1.3-3.2 3-3.5" />
+    </svg>
+  )
+}
+
+function TeamIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="8" cy="4.5" r="2.5" />
+      <path d="M2 13c0-2.8 2.7-5 6-5s6 2.2 6 5" />
+      <path d="M3 6.5h2M11 6.5h2" />
     </svg>
   )
 }

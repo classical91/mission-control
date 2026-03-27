@@ -1,11 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { buildMissionControlCsp, buildNonceRequestHeaders } from '@/lib/csp'
+import { THEME_BOOTSTRAP_SCRIPT_HASH } from '@/lib/theme-bootstrap'
 
 describe('buildMissionControlCsp', () => {
   it('includes the request nonce in script and style directives', () => {
     const csp = buildMissionControlCsp({ nonce: 'nonce-123', googleEnabled: false })
 
-    expect(csp).toContain(`script-src 'self' 'nonce-nonce-123' 'strict-dynamic'`)
+    expect(csp).toContain(`script-src 'self' 'nonce-nonce-123' '${THEME_BOOTSTRAP_SCRIPT_HASH}' 'strict-dynamic'`)
     expect(csp).toContain("style-src 'self' 'unsafe-inline'")
     expect(csp).toContain("style-src-elem 'self' 'unsafe-inline'")
     expect(csp).toContain("style-src-attr 'unsafe-inline'")

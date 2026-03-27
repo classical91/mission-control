@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import { config } from '@/lib/config'
+import { parseJsonRelaxed } from '@/lib/json-relaxed'
 import { logger } from '@/lib/logger'
 
 interface OpenClawGatewayConfig {
@@ -21,7 +22,7 @@ function readOpenClawConfig(): OpenClawGatewayConfig | null {
   if (!configPath || !fs.existsSync(configPath)) return null
   try {
     const raw = fs.readFileSync(configPath, 'utf8')
-    return JSON.parse(raw) as OpenClawGatewayConfig
+    return parseJsonRelaxed<OpenClawGatewayConfig>(raw)
   } catch {
     return null
   }
@@ -35,7 +36,7 @@ export function registerMcAsDashboard(mcUrl: string): { registered: boolean; alr
 
   try {
     const raw = fs.readFileSync(configPath, 'utf8')
-    const parsed = JSON.parse(raw) as Record<string, any>
+    const parsed = parseJsonRelaxed<Record<string, any>>(raw)
 
     // Ensure nested structure
     if (!parsed.gateway) parsed.gateway = {}

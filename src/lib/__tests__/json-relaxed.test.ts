@@ -32,6 +32,13 @@ describe('parseJsonRelaxed', () => {
     expect(parsed.gateway.port).toBe(18789)
   })
 
+  it('parses JSON with a UTF-8 BOM prefix', () => {
+    const raw = '\ufeff{"agents":{"list":[{"id":"coder"}]}}'
+
+    const parsed = parseJsonRelaxed<any>(raw)
+    expect(parsed.agents.list[0].id).toBe('coder')
+  })
+
   it('does not strip URL fragments inside strings', () => {
     const raw = `{
       "url": "https://example.com/a//b",

@@ -3,13 +3,18 @@
  * Supports comments and trailing commas, then validates with JSON.parse.
  */
 export function parseJsonRelaxed<T>(raw: string): T {
+  const sanitized = stripByteOrderMark(raw)
   try {
-    return JSON.parse(raw) as T
+    return JSON.parse(sanitized) as T
   } catch {
-    const stripped = stripJsonComments(raw)
+    const stripped = stripJsonComments(sanitized)
     const normalized = removeTrailingCommas(stripped)
     return JSON.parse(normalized) as T
   }
+}
+
+function stripByteOrderMark(input: string): string {
+  return input.charCodeAt(0) === 0xfeff ? input.slice(1) : input
 }
 
 function stripJsonComments(input: string): string {

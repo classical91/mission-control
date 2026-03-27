@@ -4,6 +4,7 @@ import { headers } from 'next/headers'
 import { ThemeProvider } from 'next-themes'
 import { NextIntlClientProvider } from 'next-intl'
 import { getLocale, getMessages } from 'next-intl/server'
+import { THEME_BOOTSTRAP_SCRIPT } from '@/lib/theme-bootstrap'
 import { THEME_IDS } from '@/lib/themes'
 import { ThemeBackground } from '@/components/ui/theme-background'
 import './globals.css'
@@ -98,9 +99,8 @@ export default async function RootLayout({
         {/* Blocking script to set 'dark' class before first paint, preventing FOUC.
             Content is a static string literal — no user input, no XSS vector. */}
         <script
-          nonce={nonce}
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem('theme')||'void';var light=['light','paper'];if(light.indexOf(t)===-1)document.documentElement.classList.add('dark')}catch(e){}})()`,
+            __html: THEME_BOOTSTRAP_SCRIPT,
           }}
         />
       </head>
@@ -112,6 +112,7 @@ export default async function RootLayout({
             themes={THEME_IDS}
             enableSystem={false}
             disableTransitionOnChange
+            nonce={nonce}
           >
             <ThemeBackground />
             <div className="h-screen overflow-hidden bg-background text-foreground">

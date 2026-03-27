@@ -1,3 +1,5 @@
+import { THEME_BOOTSTRAP_SCRIPT_HASH } from '@/lib/theme-bootstrap'
+
 export function buildMissionControlCsp(input: { nonce: string; googleEnabled: boolean }): string {
   const { nonce, googleEnabled } = input
 
@@ -6,7 +8,7 @@ export function buildMissionControlCsp(input: { nonce: string; googleEnabled: bo
     `base-uri 'self'`,
     `object-src 'none'`,
     `frame-ancestors 'none'`,
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' blob:${googleEnabled ? ' https://accounts.google.com' : ''}`,
+    `script-src 'self' 'nonce-${nonce}' '${THEME_BOOTSTRAP_SCRIPT_HASH}' 'strict-dynamic' blob:${googleEnabled ? ' https://accounts.google.com' : ''}`,
     `style-src 'self' 'unsafe-inline'`,
     `style-src-elem 'self' 'unsafe-inline'`,
     `style-src-attr 'unsafe-inline'`,

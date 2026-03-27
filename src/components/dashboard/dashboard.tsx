@@ -1,12 +1,13 @@
 'use client'
 
-import { useState, useCallback } from 'react'
+import { startTransition, useState, useCallback } from 'react'
+import { useRouter } from 'next/navigation'
 import { useMissionControl } from '@/store'
 import { useNavigateToPanel } from '@/lib/navigation'
 import { useSmartPoll } from '@/lib/use-smart-poll'
-import { SignalPill, getLocalOsStatus, getProviderHealth, getMcHealth } from './widget-primitives'
+import { getLocalOsStatus, getProviderHealth, getMcHealth } from './widget-primitives'
 import { OnboardingChecklistWidget } from './widgets/onboarding-checklist-widget'
-import { EmptyStateLaunchpad } from './empty-state-launchpad'
+import { OverviewCommandDeck } from './overview-command-deck'
 import { WidgetGrid } from './widget-grid'
 import type { DbStats, ClaudeStats, LogLike, DashboardData } from './widget-primitives'
 
@@ -21,8 +22,10 @@ export function Dashboard() {
     agents,
     tasks,
     setActiveConversation,
+    setActiveTab,
   } = useMissionControl()
 
+  const router = useRouter()
   const navigateToPanel = useNavigateToPanel()
   const isLocal = dashboardMode === 'local'
 
@@ -211,6 +214,20 @@ export function Dashboard() {
     navigateToPanel('chat')
   }, [setActiveConversation, navigateToPanel])
 
+  const openTaskComposer = useCallback(() => {
+    setActiveTab('tasks')
+    startTransition(() => {
+      router.push('/tasks?create=1', { scroll: false })
+    })
+  }, [router, setActiveTab])
+
+  const openTask = useCallback((taskId: number) => {
+    setActiveTab('tasks')
+    startTransition(() => {
+      router.push(`/tasks?taskId=${taskId}`, { scroll: false })
+    })
+  }, [router, setActiveTab])
+
   const dashboardData: DashboardData = {
     isLocal,
     systemStats,
@@ -263,35 +280,12 @@ export function Dashboard() {
 
   return (
     <div className="p-5 space-y-4">
-      <OnboardingChecklistWidget />
-      <section className="rounded-xl border border-border bg-card p-4">
-        <div className="flex flex-col gap-2 lg:flex-row lg:items-center lg:justify-between">
-          <div>
-            <div className="text-2xs uppercase tracking-[0.12em] text-muted-foreground">Overview</div>
-            <h2 className="text-lg font-semibold text-foreground">
-              {isLocal ? 'Local Agent Runtime' : 'Gateway Control Plane'}
-            </h2>
-            <p className="text-xs text-muted-foreground">
-              {isLocal
-                ? 'Unified visibility for Claude, Codex & Hermes local sessions, host pressure, and operator continuity.'
-                : 'Gateway-first health, session routing, queue pressure, and incident response signals.'}
-            </p>
-          </div>
-          <div className="grid grid-cols-2 gap-2 min-w-[280px]">
-            <SignalPill label="Mode" value={isLocal ? 'Local' : 'Gateway'} tone="info" />
-            <SignalPill label="Events" value={`${mergedRecentLogs.length} stream`} tone={recentErrorLogs > 0 ? 'warning' : 'success'} />
-            <SignalPill label="Queue" value={String(backlogCount)} tone={backlogCount > 10 ? 'warning' : 'info'} />
-            <SignalPill label="Errors" value={String(errorCount)} tone={errorCount > 0 ? 'warning' : 'success'} />
-          </div>
-        </div>
-      </section>
-
-      <EmptyStateLaunchpad
-        agentCount={dbStats?.agents.total ?? agents.length}
-        taskCount={dbStats?.tasks.total ?? tasks.length}
-        onNavigate={navigateToPanel}
+      <OverviewCommandDeck
+        data={dashboardData}
+        onCreateTask={openTaskComposer}
+        onOpenTask={openTask}
       />
-
+      <OnboardingChecklistWidget />
       <WidgetGrid data={dashboardData} />
     </div>
   )

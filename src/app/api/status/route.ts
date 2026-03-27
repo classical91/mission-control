@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import net from 'node:net'
 import os from 'node:os'
-import { existsSync, statSync } from 'node:fs'
+import { existsSync, statSync, statfsSync } from 'node:fs'
 import path from 'node:path'
 import { runCommand, runOpenClaw, runClawdbot } from '@/lib/command'
 import { config } from '@/lib/config'
@@ -258,23 +258,7 @@ async function getSystemStatus(workspaceId: number) {
   }
 
   try {
-    // System uptime (cross-platform)
-    if (process.platform === 'darwin') {
-      const { stdout } = await runCommand('sysctl', ['-n', 'kern.boottime'], {
-        timeoutMs: 3000
-      })
-      // Output format: { sec = 1234567890, usec = 0 } ...
-      const match = stdout.match(/sec\s*=\s*(\d+)/)
-      if (match) {
-        status.uptime = Date.now() - parseInt(match[1]) * 1000
-      }
-    } else {
-      const { stdout } = await runCommand('uptime', ['-s'], {
-        timeoutMs: 3000
-      })
-      const bootTime = new Date(stdout.trim())
-      status.uptime = Date.now() - bootTime.getTime()
-    }
+    status.uptime = Math.round(os.uptime() * 1000)
   } catch (error) {
     logger.error({ err: error }, 'Error getting uptime')
   }
@@ -292,19 +276,12 @@ async function getSystemStatus(workspaceId: number) {
   }
 
   try {
-    // Disk info
-    const { stdout: diskOutput } = await runCommand('df', ['-h', '/'], {
-      timeoutMs: 3000
-    })
-    const lastLine = diskOutput.trim().split('\n').pop() || ''
-    const diskParts = lastLine.split(/\s+/)
-    if (diskParts.length >= 4) {
-      status.disk = {
-        total: diskParts[1],
-        used: diskParts[2],
-        available: diskParts[3],
-        usage: diskParts[4]
-      }
+    const disk = getDiskSnapshot()
+    status.disk = {
+      total: formatBinarySize(disk.totalBytes),
+      used: formatBinarySize(disk.usedBytes),
+      available: formatBinarySize(disk.availableBytes),
+      usage: `${disk.usagePercent}%`
     }
   } catch (error) {
     logger.error({ err: error }, 'Error getting disk info')
@@ -401,8 +378,27 @@ async function getGatewayStatus() {
 
   try {
     gatewayStatus.port_listening = await isPortOpen(config.gatewayHost, config.gatewayPort)
+    if (gatewayStatus.port_listening) {
+      gatewayStatus.running = true
+    }
   } catch (error) {
     logger.error({ err: error }, 'Error checking port')
+  }
+
+  if (!gatewayStatus.running) {
+    try {
+      const controller = new AbortController()
+      const timeout = setTimeout(() => controller.abort(), 1500)
+      const response = await fetch(`http://${config.gatewayHost}:${config.gatewayPort}/health`, {
+        signal: controller.signal,
+      })
+      clearTimeout(timeout)
+      if (response.ok) {
+        gatewayStatus.running = true
+      }
+    } catch {
+      // Ignore: process and port probes above already describe the likely state.
+    }
   }
 
   try {
@@ -542,17 +538,9 @@ async function performHealthCheck() {
     })
   }
 
-  // Check disk space (cross-platform: use df -h / and parse capacity column)
+  // Check disk space
   try {
-    const { stdout } = await runCommand('df', ['-h', '/'], {
-      timeoutMs: 3000
-    })
-    const lines = stdout.trim().split('\n')
-    const last = lines[lines.length - 1] || ''
-    const parts = last.split(/\s+/)
-    // On macOS capacity is col 4 ("85%"), on Linux use% is col 4 as well
-    const pctField = parts.find(p => p.endsWith('%')) || '0%'
-    const usagePercent = parseInt(pctField.replace('%', '') || '0')
+    const usagePercent = getDiskSnapshot().usagePercent
 
     health.checks.push({
       name: 'Disk Space',
@@ -741,4 +729,37 @@ function isPortOpen(host: string, port: number): Promise<boolean> {
 
     socket.connect(port, host)
   })
+}
+
+function getDiskSnapshot() {
+  const targetPath = existsSync(config.dataDir) ? config.dataDir : process.cwd()
+  const stats = statfsSync(targetPath)
+  const blockSize = Number(stats.bsize || 4096)
+  const totalBytes = blockSize * Number(stats.blocks || 0)
+  const availableBytes = blockSize * Number(stats.bavail || 0)
+  const usedBytes = Math.max(0, totalBytes - availableBytes)
+  const usagePercent = totalBytes > 0 ? Math.round((usedBytes / totalBytes) * 100) : 0
+
+  return {
+    totalBytes,
+    availableBytes,
+    usedBytes,
+    usagePercent,
+  }
+}
+
+function formatBinarySize(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
+
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let value = bytes
+  let unitIndex = 0
+
+  while (value >= 1024 && unitIndex < units.length - 1) {
+    value /= 1024
+    unitIndex += 1
+  }
+
+  const decimals = value >= 10 || unitIndex === 0 ? 0 : 1
+  return `${value.toFixed(decimals)} ${units[unitIndex]}`
 }
