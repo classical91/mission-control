@@ -9,6 +9,7 @@ interface Project {
   name: string
   slug: string
   description?: string
+  workspace_path?: string
   ticket_prefix: string
   status: 'active' | 'archived'
   github_repo?: string
@@ -49,17 +50,18 @@ export function ProjectManagerModal({
   const [agents, setAgents] = useState<Agent[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [form, setForm] = useState({ name: '', ticket_prefix: '', description: '' })
+  const [form, setForm] = useState({ name: '', ticket_prefix: '', description: '', workspace_path: '' })
   const [editingId, setEditingId] = useState<number | null>(null)
   const [editForm, setEditForm] = useState<{
     description: string
+    workspace_path: string
     github_repo: string
     deadline: string
     color: string
     assigned_agents: string[]
     github_sync_enabled: boolean
     github_default_branch: string
-  }>({ description: '', github_repo: '', deadline: '', color: '', assigned_agents: [], github_sync_enabled: false, github_default_branch: 'main' })
+  }>({ description: '', workspace_path: '', github_repo: '', deadline: '', color: '', assigned_agents: [], github_sync_enabled: false, github_default_branch: 'main' })
 
   const load = useCallback(async () => {
     try {
@@ -98,12 +100,13 @@ export function ProjectManagerModal({
         body: JSON.stringify({
           name: form.name,
           ticket_prefix: form.ticket_prefix,
-          description: form.description
+          description: form.description,
+          workspace_path: form.workspace_path,
         })
       })
       const data = await response.json()
       if (!response.ok) throw new Error(data.error || 'Failed to create project')
-      setForm({ name: '', ticket_prefix: '', description: '' })
+      setForm({ name: '', ticket_prefix: '', description: '', workspace_path: '' })
       await load()
       await onChanged?.()
     } catch (err) {
@@ -148,6 +151,7 @@ export function ProjectManagerModal({
     setEditingId(project.id)
     setEditForm({
       description: project.description || '',
+      workspace_path: project.workspace_path || '',
       github_repo: project.github_repo || '',
       deadline: project.deadline ? new Date(project.deadline * 1000).toISOString().split('T')[0] : '',
       color: project.color || '',
@@ -161,6 +165,7 @@ export function ProjectManagerModal({
     try {
       const body: Record<string, unknown> = {
         description: editForm.description,
+        workspace_path: editForm.workspace_path || null,
         github_repo: editForm.github_repo || null,
         color: editForm.color || null,
         deadline: editForm.deadline ? Math.floor(new Date(editForm.deadline).getTime() / 1000) : null,
@@ -245,6 +250,13 @@ export function ProjectManagerModal({
                 Add Project
               </Button>
             </div>
+            <input
+              type="text"
+              value={form.workspace_path}
+              onChange={(e) => setForm((prev) => ({ ...prev, workspace_path: e.target.value }))}
+              placeholder="Workspace path (optional)"
+              className="w-full bg-surface-1 text-foreground border border-border rounded-md px-3 py-2 text-sm"
+            />
             <textarea
               value={form.description}
               onChange={(e) => setForm((prev) => ({ ...prev, description: e.target.value }))}
@@ -285,6 +297,11 @@ export function ProjectManagerModal({
                           {project.ticket_prefix} &middot; {project.slug} &middot; {project.status}
                           {project.github_repo && <> &middot; {project.github_repo}</>}
                         </div>
+                        {project.workspace_path && (
+                          <div className="text-[11px] text-muted-foreground break-all mt-0.5">
+                            {project.workspace_path}
+                          </div>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
@@ -329,6 +346,19 @@ export function ProjectManagerModal({
                             placeholder="Project description"
                           />
                         </div>
+                        <div>
+                          <label className="block text-xs text-muted-foreground mb-1">Workspace Path</label>
+                          <input
+                            type="text"
+                            value={editForm.workspace_path}
+                            onChange={(e) => setEditForm(prev => ({ ...prev, workspace_path: e.target.value }))}
+                            className="w-full bg-surface-1 text-foreground border border-border rounded-md px-3 py-2 text-sm"
+                            placeholder="C:\\Users\\you\\project"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                         <div>
                           <label className="block text-xs text-muted-foreground mb-1">GitHub Repo</label>
                           <input

@@ -13,6 +13,12 @@ function normalizePrefix(input: string): string {
   return normalized.slice(0, 12)
 }
 
+function normalizeWorkspacePath(input: unknown): string | null {
+  if (typeof input !== 'string') return null
+  const trimmed = input.trim()
+  return trimmed.length > 0 ? trimmed.slice(0, 500) : null
+}
+
 function toProjectId(raw: string): number {
   const id = Number.parseInt(raw, 10)
   return Number.isFinite(id) ? id : NaN
@@ -50,7 +56,7 @@ export async function GET(
     if (!projectScope) return NextResponse.json({ error: 'Project not found' }, { status: 404 })
 
     const row = db.prepare(`
-      SELECT p.id, p.workspace_id, p.name, p.slug, p.description, p.ticket_prefix, p.ticket_counter, p.status,
+      SELECT p.id, p.workspace_id, p.name, p.slug, p.description, p.workspace_path, p.ticket_prefix, p.ticket_counter, p.status,
              p.github_repo, p.deadline, p.color, p.github_sync_enabled, p.github_labels_initialized, p.github_default_branch, p.created_at, p.updated_at,
              (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) as task_count,
              (SELECT GROUP_CONCAT(paa.agent_name) FROM project_agent_assignments paa WHERE paa.project_id = p.id) as assigned_agents_csv
@@ -132,6 +138,10 @@ export async function PATCH(
       updates.push('description = ?')
       paramsList.push(body.description.trim() || null)
     }
+    if (body?.workspace_path !== undefined || body?.workspacePath !== undefined) {
+      updates.push('workspace_path = ?')
+      paramsList.push(normalizeWorkspacePath(body?.workspace_path ?? body?.workspacePath))
+    }
     if (typeof body?.ticket_prefix === 'string' || typeof body?.ticketPrefix === 'string') {
       const raw = String(body.ticket_prefix ?? body.ticketPrefix)
       const prefix = normalizePrefix(raw)
@@ -184,7 +194,7 @@ export async function PATCH(
     `).run(...paramsList, projectId, workspaceId)
 
     const project = db.prepare(`
-      SELECT id, workspace_id, name, slug, description, ticket_prefix, ticket_counter, status,
+      SELECT id, workspace_id, name, slug, description, workspace_path, ticket_prefix, ticket_counter, status,
              github_repo, deadline, color, github_sync_enabled, github_labels_initialized, github_default_branch, created_at, updated_at
       FROM projects
       WHERE id = ? AND workspace_id = ?

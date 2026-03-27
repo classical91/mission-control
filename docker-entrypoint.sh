@@ -20,6 +20,12 @@ generate_secret() {
 
 SECRETS_FILE="/app/.data/.generated-secrets"
 
+# Railway volumes mount after build and can arrive owned by root.
+if [ "$(id -u)" = "0" ]; then
+  mkdir -p /app/.data
+  chown -R nextjs:nodejs /app/.data 2>/dev/null || true
+fi
+
 # Ensure secrets file has restrictive permissions if it exists
 if [ -f "$SECRETS_FILE" ]; then
   chmod 600 "$SECRETS_FILE"
@@ -50,4 +56,8 @@ if [ -z "$API_KEY" ] || [ "$API_KEY" = "generate-a-random-key" ]; then
 fi
 
 printf '[entrypoint] Starting server\n'
+if [ "$(id -u)" = "0" ] && command -v su >/dev/null 2>&1; then
+  exec su -s /bin/sh nextjs -c 'node server.js'
+fi
+
 exec node server.js

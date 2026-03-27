@@ -331,6 +331,7 @@ export interface Project {
   name: string
   slug: string
   description?: string
+  workspace_path?: string
   ticket_prefix: string
   status: string
   github_repo?: string

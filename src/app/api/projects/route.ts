@@ -19,6 +19,12 @@ function normalizePrefix(input: string): string {
   return normalized.slice(0, 12)
 }
 
+function normalizeWorkspacePath(input: unknown): string | null {
+  if (typeof input !== 'string') return null
+  const trimmed = input.trim()
+  return trimmed.length > 0 ? trimmed.slice(0, 500) : null
+}
+
 export async function GET(request: NextRequest) {
   const auth = requireRole(request, 'viewer')
   if ('error' in auth) return NextResponse.json({ error: auth.error }, { status: auth.status })
@@ -38,7 +44,7 @@ export async function GET(request: NextRequest) {
     const includeArchived = new URL(request.url).searchParams.get('includeArchived') === '1'
 
     const rows = db.prepare(`
-      SELECT p.id, p.workspace_id, p.name, p.slug, p.description, p.ticket_prefix, p.ticket_counter, p.status,
+      SELECT p.id, p.workspace_id, p.name, p.slug, p.description, p.workspace_path, p.ticket_prefix, p.ticket_counter, p.status,
              p.github_repo, p.deadline, p.color, p.github_sync_enabled, p.github_labels_initialized, p.github_default_branch, p.created_at, p.updated_at,
              (SELECT COUNT(*) FROM tasks t WHERE t.project_id = p.id) as task_count,
              (SELECT GROUP_CONCAT(paa.agent_name) FROM project_agent_assignments paa WHERE paa.project_id = p.id) as assigned_agents_csv
@@ -90,6 +96,7 @@ export async function POST(request: NextRequest) {
     const prefixInput = String(body?.ticket_prefix || body?.ticketPrefix || '').trim()
     const slugInput = String(body?.slug || '').trim()
     const githubRepo = typeof body?.github_repo === 'string' ? body.github_repo.trim() || null : null
+    const workspacePath = normalizeWorkspacePath(body?.workspace_path ?? body?.workspacePath)
     const deadline = typeof body?.deadline === 'number' ? body.deadline : null
     const color = typeof body?.color === 'string' ? body.color.trim() || null : null
 
@@ -110,12 +117,12 @@ export async function POST(request: NextRequest) {
     }
 
     const result = db.prepare(`
-      INSERT INTO projects (workspace_id, name, slug, description, ticket_prefix, github_repo, deadline, color, status, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', unixepoch(), unixepoch())
-    `).run(workspaceId, name, slug, description || null, ticketPrefix, githubRepo, deadline, color)
+      INSERT INTO projects (workspace_id, name, slug, description, workspace_path, ticket_prefix, github_repo, deadline, color, status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', unixepoch(), unixepoch())
+    `).run(workspaceId, name, slug, description || null, workspacePath, ticketPrefix, githubRepo, deadline, color)
 
     const project = db.prepare(`
-      SELECT id, workspace_id, name, slug, description, ticket_prefix, ticket_counter, status,
+      SELECT id, workspace_id, name, slug, description, workspace_path, ticket_prefix, ticket_counter, status,
              github_repo, deadline, color, github_sync_enabled, github_labels_initialized, github_default_branch, created_at, updated_at
       FROM projects
       WHERE id = ?

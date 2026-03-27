@@ -133,11 +133,14 @@ export function MissionHubPanel({ view }: { view: MissionHubView }) {
           id: `project-${project.id}`,
           title: project.name,
           subtitle: project.status,
-          summary: project.description || 'Project workspace with live task, ownership, and deadline tracking.',
+          summary: project.workspace_path
+            ? `${project.description || 'Tracked local workspace.'} Workspace: ${project.workspace_path}`
+            : (project.description || 'Project workspace with live task, ownership, and deadline tracking.'),
           tags: [project.ticket_prefix, ...(project.assigned_agents || []).slice(0, 2)],
           metrics: [
             { label: 'Tasks', value: String(project.task_count ?? projectTasks.length) },
             { label: 'Active', value: String(projectTasks.filter((task) => task.status !== 'done').length) },
+            { label: 'Workspace', value: project.workspace_path ? 'Linked' : 'Not linked' },
             { label: 'Deadline', value: project.deadline ? formatDeadline(project.deadline) : 'Not set' },
           ],
         }

@@ -1410,6 +1410,20 @@ const migrations: Migration[] = [
         )
       `)
     }
+  },
+  {
+    id: '049_project_workspace_paths',
+    up(db: Database.Database) {
+      const hasProjects = db
+        .prepare(`SELECT 1 as ok FROM sqlite_master WHERE type = 'table' AND name = 'projects'`)
+        .get() as { ok?: number } | undefined
+      if (!hasProjects?.ok) return
+
+      const cols = db.prepare(`PRAGMA table_info(projects)`).all() as Array<{ name: string }>
+      if (!cols.some((col) => col.name === 'workspace_path')) {
+        db.exec(`ALTER TABLE projects ADD COLUMN workspace_path TEXT`)
+      }
+    }
   }
 ]
 
