@@ -55,6 +55,7 @@
     "createAdminToStart": "Create your admin account to get started",
     "creatingAdmin": "Creating your admin account...",
     "displayName": "Display Name",
+    "setupToken": "Setup token",
     "confirmPassword": "Confirm Password",
     "atLeast12Chars": "At least 12 characters",
     "repeatPassword": "Repeat your password",

@@ -55,6 +55,7 @@
     "createAdminToStart": "시작하려면 관리자 계정을 만드세요",
     "creatingAdmin": "관리자 계정 생성 중...",
     "displayName": "표시 이름",
+    "setupToken": "설정 토큰",
     "confirmPassword": "비밀번호 확인",
     "atLeast12Chars": "최소 12자",
     "repeatPassword": "비밀번호를 다시 입력하세요",

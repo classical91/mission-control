@@ -1,13 +1,31 @@
 import { createHash, randomBytes, timingSafeEqual } from 'crypto'
+import { isIP } from 'node:net'
 import { getDatabase } from './db'
 import { hashPassword, verifyPassword, verifyPasswordWithRehashCheck } from './password'
 import { logSecurityEvent } from './security-events'
 import { parseMcSessionCookieHeader } from './session-cookie'
 
-// Trusted IPs for proxy auth header (comma-separated)
-const PROXY_AUTH_TRUSTED_IPS = new Set(
-  (process.env.MC_PROXY_AUTH_TRUSTED_IPS || '').split(',').map(s => s.trim()).filter(Boolean)
-)
+const PROXY_AUTH_SECRET_HEADER = 'x-mc-proxy-auth-secret'
+
+function getTrustedProxyUsername(request: Request): string | null {
+  const identityHeader = process.env.MC_PROXY_AUTH_HEADER?.trim().toLowerCase() || ''
+  const proxySecret = process.env.MC_PROXY_AUTH_SECRET || ''
+  const trustedIps = (process.env.MC_PROXY_AUTH_TRUSTED_IPS || '')
+    .split(',').map(ip => ip.trim()).filter(Boolean)
+
+  if (!/^[a-z0-9-]+$/.test(identityHeader)
+    || [PROXY_AUTH_SECRET_HEADER, 'x-real-ip', 'x-forwarded-for'].includes(identityHeader)
+    || !/^[a-f0-9]{64}$/i.test(proxySecret)
+    || trustedIps.length === 0
+    || trustedIps.some(ip => !isIP(ip))) return null
+
+  // The authenticated gateway must overwrite both headers with its own values.
+  const gatewayIp = request.headers.get('x-real-ip')?.trim() || ''
+  const providedSecret = request.headers.get(PROXY_AUTH_SECRET_HEADER) || ''
+  if (!trustedIps.includes(gatewayIp) || !safeCompare(providedSecret, proxySecret)) return null
+
+  return request.headers.get(identityHeader)?.trim() || null
+}
 
 // Plugin hook: extensions can register a custom API key resolver without modifying this file.
 type AuthResolverHook = (apiKey: string, agentName: string | null) => User | null
@@ -413,37 +431,10 @@ export function getUserFromRequest(request: Request): User | null {
   // Extract agent identity header (optional, for attribution)
   const agentName = (request.headers.get('x-agent-name') || '').trim() || null
 
-  // Proxy / trusted-header auth (MC_PROXY_AUTH_HEADER)
-  // When the gateway has already authenticated the user and injects their username
-  // as a trusted header (e.g. X-Auth-Username from Envoy OIDC claimToHeaders),
-  // skip the local login form entirely.
-  // SECURITY: MC_PROXY_AUTH_TRUSTED_IPS must be set to restrict which IPs can send
-  // the proxy auth header. Without it, any client reaching MC directly could spoof
-  // the header and impersonate any user.
-  const proxyAuthHeader = (process.env.MC_PROXY_AUTH_HEADER || '').trim()
-  if (proxyAuthHeader) {
-    const trustedIps = PROXY_AUTH_TRUSTED_IPS
-    if (trustedIps.size > 0) {
-      const clientIp = request.headers.get('x-real-ip')?.trim()
-        || request.headers.get('x-forwarded-for')?.split(',')[0]?.trim()
-        || ''
-      if (!trustedIps.has(clientIp)) {
-        // Request not from trusted proxy — ignore the proxy auth header
-      } else {
-        const proxyUsername = (request.headers.get(proxyAuthHeader) || '').trim()
-        if (proxyUsername) {
-          const user = resolveOrProvisionProxyUser(proxyUsername)
-          if (user) return { ...user, agent_name: agentName }
-        }
-      }
-    } else {
-      // No trusted IPs configured — log warning and still allow (backward compat)
-      const proxyUsername = (request.headers.get(proxyAuthHeader) || '').trim()
-      if (proxyUsername) {
-        const user = resolveOrProvisionProxyUser(proxyUsername)
-        if (user) return { ...user, agent_name: agentName }
-      }
-    }
+  const proxyUsername = getTrustedProxyUsername(request)
+  if (proxyUsername) {
+    const user = resolveOrProvisionProxyUser(proxyUsername)
+    if (user) return { ...user, agent_name: agentName }
   }
 
   // Check session cookie

@@ -55,6 +55,7 @@
     "createAdminToStart": "أنشئ حساب المسؤول للبدء",
     "creatingAdmin": "جارٍ إنشاء حساب المسؤول...",
     "displayName": "الاسم المعروض",
+    "setupToken": "رمز الإعداد",
     "confirmPassword": "تأكيد كلمة المرور",
     "atLeast12Chars": "12 حرفاً على الأقل",
     "repeatPassword": "أعد إدخال كلمة المرور",

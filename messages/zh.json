@@ -55,6 +55,7 @@
     "createAdminToStart": "创建管理员账户以开始使用",
     "creatingAdmin": "正在创建管理员账户...",
     "displayName": "显示名称",
+    "setupToken": "设置令牌",
     "confirmPassword": "确认密码",
     "atLeast12Chars": "至少 12 个字符",
     "repeatPassword": "重复输入密码",

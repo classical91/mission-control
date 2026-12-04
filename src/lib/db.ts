@@ -149,7 +149,7 @@ function seedAdminUserFromEnv(dbConn: Database.Database): void {
   if (!password) {
     // No AUTH_PASS set — admin will be created via /setup web wizard instead
     logger.info(
-      'AUTH_PASS is not set — admin account will be created via /setup. ' +
+      'AUTH_PASS is not set — the /setup wizard requires MC_SETUP_TOKEN. ' +
       'Set AUTH_PASS or AUTH_PASS_B64 to seed an admin from env (useful for CI/automation).'
     )
     return
@@ -166,12 +166,12 @@ function seedAdminUserFromEnv(dbConn: Database.Database): void {
 
   const displayName = username.charAt(0).toUpperCase() + username.slice(1)
 
-  dbConn.prepare(`
+  const result = dbConn.prepare(`
     INSERT OR IGNORE INTO users (username, display_name, password_hash, role)
-    VALUES (?, ?, ?, ?)
+    SELECT ?, ?, ?, ? WHERE NOT EXISTS (SELECT 1 FROM users)
   `).run(username, displayName, hashPassword(password), 'admin')
 
-  logger.info(`Seeded admin user: ${username}`)
+  if (result.changes) logger.info(`Seeded admin user: ${username}`)
 }
 
 /**
@@ -332,14 +332,17 @@ export interface ProvisionEvent {
 }
 
 /**
- * Returns true when the database has zero users — i.e. first-time setup is needed.
+ * Returns true when the database has no users and browser setup has never run.
  * Safe to call during normal operation (fast single-row query).
  */
 export function needsFirstTimeSetup(): boolean {
   try {
     const database = getDatabase()
-    const row = database.prepare('SELECT COUNT(*) as count FROM users').get() as CountRow
-    return row.count === 0
+    const row = database.prepare(`
+      SELECT NOT EXISTS (SELECT 1 FROM users)
+        AND NOT EXISTS (SELECT 1 FROM admin_bootstrap) AS needed
+    `).get() as { needed: number }
+    return row.needed === 1
   } catch {
     return false
   }

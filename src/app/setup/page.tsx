@@ -68,6 +68,7 @@ export default function SetupPage() {
   const t = useTranslations('auth')
   const tc = useTranslations('common')
   const [username, setUsername] = useState('admin')
+  const [setupToken, setSetupToken] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [displayName, setDisplayName] = useState('')
@@ -136,7 +137,7 @@ export default function SetupPage() {
     try {
       const res = await fetch('/api/setup', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'X-MC-Setup-Token': setupToken.trim() },
         body: JSON.stringify({
           username,
           password,
@@ -176,7 +177,7 @@ export default function SetupPage() {
       setStep('form')
       setProgress(getInitialProgress(t))
     }
-  }, [username, password, confirmPassword, displayName, updateProgress, t])
+  }, [username, setupToken, password, confirmPassword, displayName, updateProgress, t])
 
   if (checking) {
     return (
@@ -272,6 +273,21 @@ export default function SetupPage() {
                   maxLength={64}
                   pattern="[a-z0-9_.\-]+"
                   title={t('usernameHint')}
+                />
+              </div>
+
+              <div>
+                <label htmlFor="setupToken" className="block text-sm font-medium text-foreground mb-1.5">
+                  {t('setupToken')}
+                </label>
+                <input
+                  id="setupToken"
+                  type="password"
+                  value={setupToken}
+                  onChange={(e) => setSetupToken(e.target.value)}
+                  className="w-full h-10 px-3 rounded-lg bg-secondary border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50"
+                  autoComplete="off"
+                  required
                 />
               </div>
 

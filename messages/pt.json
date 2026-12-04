@@ -55,6 +55,7 @@
     "createAdminToStart": "Crie sua conta de administrador para começar",
     "creatingAdmin": "Criando sua conta de administrador...",
     "displayName": "Nome de exibição",
+    "setupToken": "Token de configuração",
     "confirmPassword": "Confirmar senha",
     "atLeast12Chars": "Pelo menos 12 caracteres",
     "repeatPassword": "Repita sua senha",

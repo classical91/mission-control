@@ -70,7 +70,7 @@ bash install.sh --local     # or: bash install.sh --docker
 After installation:
 
 ```bash
-open http://localhost:3000/setup    # create your admin account
+open http://localhost:3000/login    # sign in with the installer credentials
 ```
 
 The installer handles Node.js 22+, pnpm, dependencies, and auto-generates secure credentials. For Windows, use `.\install.ps1 -Mode local` in PowerShell.
@@ -81,8 +81,13 @@ The installer handles Node.js 22+, pnpm, dependencies, and auto-generates secure
 git clone https://github.com/builderz-labs/mission-control.git
 cd mission-control
 nvm use 22 && pnpm install
-pnpm dev                    # http://localhost:3000/setup
+export MC_SETUP_TOKEN="$(openssl rand -hex 32)"
+pnpm dev                    # open /setup on the local port printed at startup
 ```
+
+For browser setup, enter the value of `MC_SETUP_TOKEN` on the setup form.
+Remove it from the runtime environment after setup succeeds. To seed the administrator
+without the browser, set `AUTH_PASS` or `AUTH_PASS_B64` before starting the service.
 
 ### Docker Zero-Config
 
@@ -120,7 +125,7 @@ docker compose -f docker-compose.yml -f docker-compose.hardened.yml up -d
 
 1) Stand up a local control center in 5 minutes
 - Run `bash install.sh --local`
-- Open `/setup`
+- Sign in with the installer-generated credentials
 - Create your first agent and task from the UI
 
 2) Run multi-agent workflows with quality gates
@@ -364,7 +369,8 @@ See [`.env.example`](.env.example) for the complete list. Key variables:
 | Variable | Required | Description |
 |----------|----------|-------------|
 | `AUTH_USER` | No | Initial admin username (default: `admin`) |
-| `AUTH_PASS` | No | Initial admin password (auto-generated if unset) |
+| `AUTH_PASS` | No | Initial administrator password for environment-based seeding |
+| `MC_SETUP_TOKEN` | For browser setup | Independent one-time token generated with `openssl rand -hex 32` |
 | `API_KEY` | No | API key for headless access (auto-generated if unset) |
 | `OPENCLAW_CONFIG_PATH` | No* | Absolute path to `openclaw.json` |
 | `OPENCLAW_STATE_DIR` | No* | OpenClaw state root (default: `~/.openclaw`) |

@@ -55,6 +55,7 @@
     "createAdminToStart": "Créez votre compte administrateur pour commencer",
     "creatingAdmin": "Création de votre compte administrateur...",
     "displayName": "Nom d'affichage",
+    "setupToken": "Jeton de configuration",
     "confirmPassword": "Confirmer le mot de passe",
     "atLeast12Chars": "Au moins 12 caractères",
     "repeatPassword": "Répétez votre mot de passe",

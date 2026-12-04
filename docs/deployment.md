@@ -367,3 +367,17 @@ Once deployed, set up your agents and orchestration:
 - **[Agent Setup](agent-setup.md)** — SOUL personalities, heartbeats, config sync, agent sources
 - **[Orchestration Patterns](orchestration.md)** — Auto-dispatch, quality review, multi-agent workflows
 - **[CLI Reference](cli-agent-control.md)** — Full CLI command list for headless/scripted usage
+
+### Trusted proxy authentication
+
+Use a private connection between the authenticating gateway and Mission Control.
+Configure `MC_PROXY_AUTH_HEADER` with the gateway's identity header,
+`MC_PROXY_AUTH_TRUSTED_IPS` with the gateway IP addresses, and
+`MC_PROXY_AUTH_SECRET` with a separate value from `openssl rand -hex 32`.
+
+The gateway must strip client-provided copies of the identity header,
+`X-Real-IP`, and `X-MC-Proxy-Auth-Secret`. On authenticated requests it must
+set the identity header from the authenticated principal, set `X-Real-IP` to
+its own allowlisted IP address, and inject the shared secret in
+`X-MC-Proxy-Auth-Secret`. Exclude the secret header from gateway and application
+logs.

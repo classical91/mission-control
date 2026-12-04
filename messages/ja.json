@@ -55,6 +55,7 @@
     "createAdminToStart": "管理者アカウントを作成して始めましょう",
     "creatingAdmin": "管理者アカウントを作成中...",
     "displayName": "表示名",
+    "setupToken": "セットアップトークン",
     "confirmPassword": "パスワードの確認",
     "atLeast12Chars": "12文字以上",
     "repeatPassword": "パスワードを再入力",

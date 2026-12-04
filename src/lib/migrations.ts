@@ -1424,6 +1424,18 @@ const migrations: Migration[] = [
         db.exec(`ALTER TABLE projects ADD COLUMN workspace_path TEXT`)
       }
     }
+  },
+  {
+    id: '050_admin_bootstrap',
+    up(db: Database.Database) {
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS admin_bootstrap (
+          id INTEGER PRIMARY KEY CHECK (id = 1)
+        );
+        INSERT OR IGNORE INTO admin_bootstrap (id)
+        SELECT 1 WHERE EXISTS (SELECT 1 FROM users);
+      `)
+    }
   }
 ]
 

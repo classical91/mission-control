@@ -1,7 +1,6 @@
 import { NextResponse } from 'next/server'
-import { needsFirstTimeSetup } from '@/lib/db'
-import { createUser, createSession } from '@/lib/auth'
-import { logAuditEvent } from '@/lib/db'
+import { getDatabase, logAuditEvent, needsFirstTimeSetup } from '@/lib/db'
+import { createUser, createSession, safeCompare } from '@/lib/auth'
 import { getMcSessionCookieName, getMcSessionCookieOptions, isRequestSecure } from '@/lib/session-cookie'
 import { logger } from '@/lib/logger'
 
@@ -27,7 +26,18 @@ export async function POST(request: Request) {
       )
     }
 
-    const body = await request.json()
+    const setupToken = process.env.MC_SETUP_TOKEN || ''
+    if (!/^[a-f0-9]{64}$/i.test(setupToken)) {
+      return NextResponse.json({ error: 'Ask the operator to configure MC_SETUP_TOKEN.' }, { status: 503 })
+    }
+    if (!safeCompare(request.headers.get('x-mc-setup-token') || '', setupToken)) {
+      return NextResponse.json({ error: 'Invalid setup token.' }, { status: 403 })
+    }
+
+    const body = await request.json().catch(() => null)
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return NextResponse.json({ error: 'Invalid setup request.' }, { status: 400 })
+    }
     const { username, password, displayName } = body as {
       username?: string
       password?: string
@@ -60,34 +70,37 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'That password is too common. Choose a stronger one.' }, { status: 400 })
     }
 
-    // Double-check no users exist (race safety — createUser will also fail on duplicate username)
-    if (!needsFirstTimeSetup()) {
+    const resolvedDisplayName = (typeof displayName === 'string' && displayName.trim()) ||
+      trimmedUsername.charAt(0).toUpperCase() + trimmedUsername.slice(1)
+    const ipAddress = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown'
+    const userAgent = request.headers.get('user-agent') || undefined
+
+    const db = getDatabase()
+    const created = db.transaction(() => {
+      if (!needsFirstTimeSetup()) return null
+      const user = createUser(trimmedUsername, password, resolvedDisplayName, 'admin')
+      const session = createSession(user.id, ipAddress, userAgent, user.workspace_id)
+      db.prepare('INSERT INTO admin_bootstrap (id) VALUES (1)').run()
+      logAuditEvent({
+        action: 'setup_admin_created',
+        actor: user.username,
+        actor_id: user.id,
+        ip_address: ipAddress,
+        user_agent: userAgent,
+      })
+      return { user, ...session }
+    }).immediate()
+
+    if (!created) {
       return NextResponse.json(
         { error: 'Another admin was created while you were setting up' },
         { status: 409 }
       )
     }
 
-    const resolvedDisplayName = displayName?.trim() ||
-      trimmedUsername.charAt(0).toUpperCase() + trimmedUsername.slice(1)
-
-    const user = createUser(trimmedUsername, password, resolvedDisplayName, 'admin')
-
-    const ipAddress = request.headers.get('x-forwarded-for') || request.headers.get('x-real-ip') || 'unknown'
-    const userAgent = request.headers.get('user-agent') || undefined
-
-    logAuditEvent({
-      action: 'setup_admin_created',
-      actor: user.username,
-      actor_id: user.id,
-      ip_address: ipAddress,
-      user_agent: userAgent,
-    })
-
+    const { user, token, expiresAt } = created
     logger.info(`First-time setup: admin user "${user.username}" created`)
 
-    // Auto-login: create session and set cookie
-    const { token, expiresAt } = createSession(user.id, ipAddress, userAgent, user.workspace_id)
 
     const response = NextResponse.json({
       user: {

@@ -9386,6 +9386,14 @@
         ],
         "summary": "Run first-time setup",
         "operationId": "post_api_setup",
+        "parameters": [
+          {
+            "name": "X-MC-Setup-Token",
+            "in": "header",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -9402,8 +9410,14 @@
           "404": {
             "description": "Not found"
           },
+          "409": {
+            "description": "Setup was completed by another request"
+          },
           "500": {
             "description": "Internal server error"
+          },
+          "503": {
+            "description": "Setup token is unconfigured"
           }
         },
         "requestBody": {
